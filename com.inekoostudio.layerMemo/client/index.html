@@ -7,21 +7,7 @@
 </head>
 <body>
     <!-- ============================================================
-         TOP BAR
-    ============================================================ -->
-    <header class="lm-top" data-testid="lm-header">
-        <h1 class="lm-top-title" data-testid="lm-title">LayerMemo</h1>
-        <button
-            id="lm-refresh-ctx"
-            class="lm-top-btn"
-            data-testid="lm-refresh-ctx"
-            title="Re-read active comp & selected layer"
-            aria-label="Refresh context">⟳</button>
-    </header>
-
-    <!-- ============================================================
-         "ADDING TO" BAR — visually distinct from saved-note context.
-         Shows where the NEXT note will be saved + a label-color dot.
+         "ADDING TO" BAR — sticky, holds the lone refresh button.
     ============================================================ -->
     <div class="lm-target" data-testid="lm-context">
         <span class="lm-target-pin" id="lm-status-dot" data-testid="lm-status"></span>
@@ -29,6 +15,12 @@
         <span class="lm-target-comp"  id="lm-ctx-comp"  data-testid="lm-ctx-comp">No comp</span>
         <span class="lm-target-sep">›</span>
         <span class="lm-target-layer" id="lm-ctx-layer" data-testid="lm-ctx-layer">No layer</span>
+        <button
+            id="lm-refresh-ctx"
+            class="lm-target-btn"
+            data-testid="lm-refresh-ctx"
+            title="Re-read active comp & selected layer"
+            aria-label="Refresh context">⟳</button>
     </div>
 
     <!-- ============================================================
@@ -53,18 +45,17 @@
             rows="3"
             maxlength="2000"></textarea>
 
-        <!-- Color swatches (also acts as legend) -->
         <div class="lm-swatch-row" data-testid="lm-composer-swatches">
             <button class="lm-swatch is-auto" data-color="" title="Use layer label color"
                     data-testid="lm-swatch-auto">A</button>
-            <button class="lm-swatch color-yellow"  data-color="yellow"  title="Yellow"></button>
-            <button class="lm-swatch color-blue"    data-color="blue"    title="Blue"></button>
-            <button class="lm-swatch color-pink"    data-color="pink"    title="Pink"></button>
-            <button class="lm-swatch color-green"   data-color="green"   title="Green"></button>
-            <button class="lm-swatch color-purple"  data-color="purple"  title="Purple"></button>
-            <button class="lm-swatch color-orange"  data-color="orange"  title="Orange"></button>
-            <button class="lm-swatch color-cyan"    data-color="cyan"    title="Cyan"></button>
-            <button class="lm-swatch color-gray"    data-color="gray"    title="Gray"></button>
+            <button class="lm-swatch color-yellow"   data-color="yellow"   title="Yellow"></button>
+            <button class="lm-swatch color-blue"     data-color="blue"     title="Blue"></button>
+            <button class="lm-swatch color-pink"     data-color="pink"     title="Pink"></button>
+            <button class="lm-swatch color-green"    data-color="green"    title="Green"></button>
+            <button class="lm-swatch color-purple"   data-color="purple"   title="Purple"></button>
+            <button class="lm-swatch color-orange"   data-color="orange"   title="Orange"></button>
+            <button class="lm-swatch color-cyan"     data-color="cyan"     title="Cyan"></button>
+            <button class="lm-swatch color-gray"     data-color="gray"     title="Gray"></button>
             <button class="lm-swatch color-charcoal" data-color="charcoal" title="Charcoal"></button>
         </div>
 
