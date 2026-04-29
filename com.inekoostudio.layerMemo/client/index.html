@@ -7,82 +7,81 @@
 </head>
 <body>
     <!-- ============================================================
-         HEADER
+         TOP BAR  (Sticky-Notes style — minimal)
     ============================================================ -->
-    <header class="lm-header" data-testid="lm-header">
-        <div class="lm-header-row">
-            <div class="lm-title-block">
-                <h1 class="lm-title" data-testid="lm-title">LayerMemo</h1>
-                <p class="lm-subtitle">Layer notes for After Effects</p>
-            </div>
-            <div class="lm-status" data-testid="lm-status" title="Project status">
-                <span class="lm-status-dot" id="lm-status-dot"></span>
-            </div>
-        </div>
+    <header class="lm-top" data-testid="lm-header">
+        <h1 class="lm-top-title" data-testid="lm-title">LayerMemo</h1>
+        <button
+            id="lm-refresh-ctx"
+            class="lm-top-btn"
+            data-testid="lm-refresh-ctx"
+            title="Re-read active comp & selected layer"
+            aria-label="Refresh context">⟳</button>
     </header>
 
-    <!-- ============================================================
-         ADD NOTE SECTION
-    ============================================================ -->
-    <section class="lm-section lm-add" data-testid="lm-add-section">
-        <div class="lm-context-block">
-            <span class="lm-context-label">Active context</span>
-            <div class="lm-context-row">
-                <span class="lm-context-comp" id="lm-ctx-comp" data-testid="lm-ctx-comp">No comp</span>
-                <span class="lm-context-arrow">›</span>
-                <span class="lm-context-layer" id="lm-ctx-layer" data-testid="lm-ctx-layer">No layer</span>
-            </div>
-        </div>
+    <!-- Active context (one quiet line, like a Sticky Notes folder hint) -->
+    <div class="lm-context" data-testid="lm-context">
+        <span class="lm-status-dot" id="lm-status-dot" data-testid="lm-status"></span>
+        <span class="lm-context-comp"  id="lm-ctx-comp"  data-testid="lm-ctx-comp">No comp</span>
+        <span class="lm-context-sep">›</span>
+        <span class="lm-context-layer" id="lm-ctx-layer" data-testid="lm-ctx-layer">No layer</span>
+    </div>
 
+    <!-- ============================================================
+         COMPOSER  (a single sticky-note, always at top — like MSN's "new note")
+    ============================================================ -->
+    <section class="lm-composer" data-testid="lm-add-section">
         <textarea
             id="lm-note-input"
-            class="lm-textarea"
+            class="lm-composer-text"
             data-testid="lm-note-input"
-            placeholder="Write a note for this layer..."
+            placeholder="Take a note for this layer..."
             rows="3"
             maxlength="1200"></textarea>
 
-        <div class="lm-add-row">
-            <select id="lm-tag-select" class="lm-select" data-testid="lm-tag-select">
-                <option value="">No tag</option>
-                <option value="todo">#todo</option>
-                <option value="client">#client</option>
-                <option value="bug">#bug</option>
-                <option value="done">#done</option>
-            </select>
+        <div class="lm-composer-row">
+            <input
+                id="lm-tag-input"
+                class="lm-tag-input"
+                data-testid="lm-tag-input"
+                list="lm-tag-suggestions"
+                placeholder="# tag (optional)"
+                maxlength="24"
+                autocomplete="off"
+                spellcheck="false">
+            <datalist id="lm-tag-suggestions">
+                <option value="todo"></option>
+                <option value="client"></option>
+                <option value="bug"></option>
+                <option value="done"></option>
+            </datalist>
 
             <button
                 id="lm-save-btn"
-                class="lm-btn lm-btn-primary"
-                data-testid="lm-save-btn">
-                Save Note
-            </button>
+                class="lm-save-btn"
+                data-testid="lm-save-btn"
+                title="Save (Ctrl/Cmd + Enter)">+ Add</button>
         </div>
-
-        <button
-            id="lm-refresh-ctx"
-            class="lm-link"
-            data-testid="lm-refresh-ctx"
-            title="Re-read active comp & selected layer">
-            ⟳ Refresh context
-        </button>
     </section>
 
     <!-- ============================================================
-         NOTES LIBRARY SECTION
+         SEARCH
     ============================================================ -->
-    <section class="lm-section lm-library" data-testid="lm-library-section">
-        <div class="lm-search-row">
-            <input
-                id="lm-search"
-                class="lm-input"
-                data-testid="lm-search"
-                type="text"
-                placeholder="Search notes...">
-        </div>
+    <div class="lm-search-wrap">
+        <input
+            id="lm-search"
+            class="lm-search"
+            data-testid="lm-search"
+            type="text"
+            placeholder="Search notes...">
+    </div>
 
-        <div id="lm-notes-list" class="lm-notes-list" data-testid="lm-notes-list">
-            <!-- Note cards rendered by main.js -->
+    <!-- ============================================================
+         NOTES LIST  (sticky-note cards)
+    ============================================================ -->
+    <section class="lm-list-wrap" data-testid="lm-library-section">
+        <div id="lm-notes-list" class="lm-list" data-testid="lm-notes-list">
+            <!-- Cards rendered by main.js -->
         </div>
 
         <div id="lm-empty" class="lm-empty" data-testid="lm-empty" hidden>
@@ -92,28 +91,13 @@
     </section>
 
     <!-- ============================================================
-         FOOTER STATS BAR
+         FOOTER  (single quiet counter)
     ============================================================ -->
     <footer class="lm-footer" data-testid="lm-footer">
-        <div class="lm-stat" data-testid="lm-stat-total">
-            <span class="lm-stat-value" id="lm-stat-total">0</span>
-            <span class="lm-stat-label">total</span>
-        </div>
-        <div class="lm-stat" data-testid="lm-stat-open">
-            <span class="lm-stat-value" id="lm-stat-open">0</span>
-            <span class="lm-stat-label">open</span>
-        </div>
-        <div class="lm-stat" data-testid="lm-stat-todo">
-            <span class="lm-stat-value" id="lm-stat-todo">0</span>
-            <span class="lm-stat-label">#todo</span>
-        </div>
-        <div class="lm-stat" data-testid="lm-stat-resolved">
-            <span class="lm-stat-value" id="lm-stat-resolved">0</span>
-            <span class="lm-stat-label">resolved</span>
-        </div>
+        <span id="lm-footer-text" data-testid="lm-footer-text">0 notes</span>
     </footer>
 
-    <!-- Toast container -->
+    <!-- Toast -->
     <div id="lm-toast" class="lm-toast" data-testid="lm-toast" hidden></div>
 
     <script src="CSInterface.js"></script>
