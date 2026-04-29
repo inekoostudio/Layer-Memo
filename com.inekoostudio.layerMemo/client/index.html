@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>LayerMemo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- ============================================================
+         HEADER
+    ============================================================ -->
+    <header class="lm-header" data-testid="lm-header">
+        <div class="lm-header-row">
+            <div class="lm-title-block">
+                <h1 class="lm-title" data-testid="lm-title">LayerMemo</h1>
+                <p class="lm-subtitle">Layer notes for After Effects</p>
+            </div>
+            <div class="lm-status" data-testid="lm-status" title="Project status">
+                <span class="lm-status-dot" id="lm-status-dot"></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============================================================
+         ADD NOTE SECTION
+    ============================================================ -->
+    <section class="lm-section lm-add" data-testid="lm-add-section">
+        <div class="lm-context-block">
+            <span class="lm-context-label">Active context</span>
+            <div class="lm-context-row">
+                <span class="lm-context-comp" id="lm-ctx-comp" data-testid="lm-ctx-comp">No comp</span>
+                <span class="lm-context-arrow">›</span>
+                <span class="lm-context-layer" id="lm-ctx-layer" data-testid="lm-ctx-layer">No layer</span>
+            </div>
+        </div>
+
+        <textarea
+            id="lm-note-input"
+            class="lm-textarea"
+            data-testid="lm-note-input"
+            placeholder="Write a note for this layer..."
+            rows="3"
+            maxlength="1200"></textarea>
+
+        <div class="lm-add-row">
+            <select id="lm-tag-select" class="lm-select" data-testid="lm-tag-select">
+                <option value="">No tag</option>
+                <option value="todo">#todo</option>
+                <option value="client">#client</option>
+                <option value="bug">#bug</option>
+                <option value="done">#done</option>
+            </select>
+
+            <button
+                id="lm-save-btn"
+                class="lm-btn lm-btn-primary"
+                data-testid="lm-save-btn">
+                Save Note
+            </button>
+        </div>
+
+        <button
+            id="lm-refresh-ctx"
+            class="lm-link"
+            data-testid="lm-refresh-ctx"
+            title="Re-read active comp & selected layer">
+            ⟳ Refresh context
+        </button>
+    </section>
+
+    <!-- ============================================================
+         NOTES LIBRARY SECTION
+    ============================================================ -->
+    <section class="lm-section lm-library" data-testid="lm-library-section">
+        <div class="lm-search-row">
+            <input
+                id="lm-search"
+                class="lm-input"
+                data-testid="lm-search"
+                type="text"
+                placeholder="Search notes...">
+        </div>
+
+        <div id="lm-notes-list" class="lm-notes-list" data-testid="lm-notes-list">
+            <!-- Note cards rendered by main.js -->
+        </div>
+
+        <div id="lm-empty" class="lm-empty" data-testid="lm-empty" hidden>
+            <p>No notes yet.</p>
+            <span>Select a layer and write your first memo.</span>
+        </div>
+    </section>
+
+    <!-- ============================================================
+         FOOTER STATS BAR
+    ============================================================ -->
+    <footer class="lm-footer" data-testid="lm-footer">
+        <div class="lm-stat" data-testid="lm-stat-total">
+            <span class="lm-stat-value" id="lm-stat-total">0</span>
+            <span class="lm-stat-label">total</span>
+        </div>
+        <div class="lm-stat" data-testid="lm-stat-open">
+            <span class="lm-stat-value" id="lm-stat-open">0</span>
+            <span class="lm-stat-label">open</span>
+        </div>
+        <div class="lm-stat" data-testid="lm-stat-todo">
+            <span class="lm-stat-value" id="lm-stat-todo">0</span>
+            <span class="lm-stat-label">#todo</span>
+        </div>
+        <div class="lm-stat" data-testid="lm-stat-resolved">
+            <span class="lm-stat-value" id="lm-stat-resolved">0</span>
+            <span class="lm-stat-label">resolved</span>
+        </div>
+    </footer>
+
+    <!-- Toast container -->
+    <div id="lm-toast" class="lm-toast" data-testid="lm-toast" hidden></div>
+
+    <script src="CSInterface.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>
