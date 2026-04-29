@@ -7,7 +7,7 @@
 </head>
 <body>
     <!-- ============================================================
-         TOP BAR  (Sticky-Notes style — minimal)
+         TOP BAR
     ============================================================ -->
     <header class="lm-top" data-testid="lm-header">
         <h1 class="lm-top-title" data-testid="lm-title">LayerMemo</h1>
@@ -19,25 +19,54 @@
             aria-label="Refresh context">⟳</button>
     </header>
 
-    <!-- Active context (one quiet line, like a Sticky Notes folder hint) -->
-    <div class="lm-context" data-testid="lm-context">
-        <span class="lm-status-dot" id="lm-status-dot" data-testid="lm-status"></span>
-        <span class="lm-context-comp"  id="lm-ctx-comp"  data-testid="lm-ctx-comp">No comp</span>
-        <span class="lm-context-sep">›</span>
-        <span class="lm-context-layer" id="lm-ctx-layer" data-testid="lm-ctx-layer">No layer</span>
+    <!-- ============================================================
+         "ADDING TO" BAR — visually distinct from saved-note context.
+         Shows where the NEXT note will be saved + a label-color dot.
+    ============================================================ -->
+    <div class="lm-target" data-testid="lm-context">
+        <span class="lm-target-pin" id="lm-status-dot" data-testid="lm-status"></span>
+        <span class="lm-target-label">Adding to</span>
+        <span class="lm-target-comp"  id="lm-ctx-comp"  data-testid="lm-ctx-comp">No comp</span>
+        <span class="lm-target-sep">›</span>
+        <span class="lm-target-layer" id="lm-ctx-layer" data-testid="lm-ctx-layer">No layer</span>
     </div>
 
     <!-- ============================================================
-         COMPOSER  (a single sticky-note, always at top — like MSN's "new note")
+         COMPOSER — its color previews the next-saved color.
     ============================================================ -->
-    <section class="lm-composer" data-testid="lm-add-section">
+    <section class="lm-composer color-yellow" id="lm-composer" data-testid="lm-add-section">
+        <div class="lm-composer-head">
+            <span class="lm-composer-title">New note</span>
+            <button
+                id="lm-checklist-toggle"
+                class="lm-tool-btn"
+                data-testid="lm-checklist-toggle"
+                title="Toggle checklist mode"
+                aria-pressed="false">☐ Checklist</button>
+        </div>
+
         <textarea
             id="lm-note-input"
             class="lm-composer-text"
             data-testid="lm-note-input"
             placeholder="Take a note for this layer..."
             rows="3"
-            maxlength="1200"></textarea>
+            maxlength="2000"></textarea>
+
+        <!-- Color swatches (also acts as legend) -->
+        <div class="lm-swatch-row" data-testid="lm-composer-swatches">
+            <button class="lm-swatch is-auto" data-color="" title="Use layer label color"
+                    data-testid="lm-swatch-auto">A</button>
+            <button class="lm-swatch color-yellow"  data-color="yellow"  title="Yellow"></button>
+            <button class="lm-swatch color-blue"    data-color="blue"    title="Blue"></button>
+            <button class="lm-swatch color-pink"    data-color="pink"    title="Pink"></button>
+            <button class="lm-swatch color-green"   data-color="green"   title="Green"></button>
+            <button class="lm-swatch color-purple"  data-color="purple"  title="Purple"></button>
+            <button class="lm-swatch color-orange"  data-color="orange"  title="Orange"></button>
+            <button class="lm-swatch color-cyan"    data-color="cyan"    title="Cyan"></button>
+            <button class="lm-swatch color-gray"    data-color="gray"    title="Gray"></button>
+            <button class="lm-swatch color-charcoal" data-color="charcoal" title="Charcoal"></button>
+        </div>
 
         <div class="lm-composer-row">
             <input
@@ -77,13 +106,10 @@
     </div>
 
     <!-- ============================================================
-         NOTES LIST  (sticky-note cards)
+         NOTES LIST
     ============================================================ -->
     <section class="lm-list-wrap" data-testid="lm-library-section">
-        <div id="lm-notes-list" class="lm-list" data-testid="lm-notes-list">
-            <!-- Cards rendered by main.js -->
-        </div>
-
+        <div id="lm-notes-list" class="lm-list" data-testid="lm-notes-list"></div>
         <div id="lm-empty" class="lm-empty" data-testid="lm-empty" hidden>
             <p>No notes yet.</p>
             <span>Select a layer and write your first memo.</span>
@@ -91,7 +117,7 @@
     </section>
 
     <!-- ============================================================
-         FOOTER  (single quiet counter)
+         FOOTER
     ============================================================ -->
     <footer class="lm-footer" data-testid="lm-footer">
         <span id="lm-footer-text" data-testid="lm-footer-text">0 notes</span>

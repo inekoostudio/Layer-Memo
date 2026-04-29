@@ -374,13 +374,14 @@ function LM_navigateTo(compName, layerName) {
 
 /**
  * LM_getContext()
- *   Returns a JSON string with the active comp + first selected layer:
- *     { "compName": "Main_v3", "layerName": "BG_Gradient" }
- *   Either field may be null.
+ *   Returns a JSON string with the active comp + first selected layer + the
+ *   layer's AE label index (0..16, where 0 = "None"):
+ *     { "compName": "Main_v3", "layerName": "BG_Gradient", "labelIndex": 8 }
+ *   Layer-related fields may be null / 0 if nothing is selected.
  */
 function LM_getContext() {
     try {
-        var result = { compName: null, layerName: null };
+        var result = { compName: null, layerName: null, labelIndex: 0 };
         if (!app.project) return JSON.stringify(result);
 
         var item = app.project.activeItem;
@@ -389,11 +390,47 @@ function LM_getContext() {
             var sel = item.selectedLayers;
             if (sel && sel.length > 0) {
                 result.layerName = sel[0].name;
+                try {
+                    // layer.label returns an integer 0..16 in After Effects
+                    result.labelIndex = sel[0].label;
+                } catch (eLbl) {
+                    result.labelIndex = 0;
+                }
             }
         }
         return JSON.stringify(result);
     } catch (e) {
-        return JSON.stringify({ compName: null, layerName: null, error: String(e) });
+        return JSON.stringify({
+            compName: null, layerName: null, labelIndex: 0, error: String(e)
+        });
+    }
+}
+
+/**
+ * LM_updateNote(jsonString)
+ *   Replaces an existing note (matched by id) with the supplied object.
+ *   Used for color changes, checklist toggles, and any future inline edits.
+ */
+function LM_updateNote(jsonString) {
+    try {
+        if (!jsonString) return "error: empty payload";
+        var incoming = JSON.parse(jsonString);
+        if (!incoming || !incoming.id) return "error: missing id";
+
+        var notes = _lm_getNotesArray();
+        var found = false;
+        for (var i = 0; i < notes.length; i++) {
+            if (notes[i] && notes[i].id === incoming.id) {
+                notes[i] = incoming;
+                found = true;
+                break;
+            }
+        }
+        if (!found) return "error: not found";
+        _lm_setNotesArray(notes);
+        return "ok";
+    } catch (e) {
+        return "error: " + (e && e.message ? e.message : String(e));
     }
 }
 
@@ -405,6 +442,7 @@ var LayerMemo = {
     getNotes:    LM_getNotes,
     deleteNote:  LM_deleteNote,
     resolveNote: LM_resolveNote,
+    updateNote:  LM_updateNote,
     navigateTo:  LM_navigateTo,
     getContext:  LM_getContext
 };

@@ -1,38 +1,60 @@
 /* ==========================================================================
    LayerMemo — Inekoo Studio
-   Microsoft Sticky Notes inspired UI for After Effects.
-   Minimal chrome, big colored note cards, dark list pane.
+   Sticky-Notes inspired UI. Notes mirror AE layer-label colors.
+   Composer color = the color the *next* note will be saved with.
    ========================================================================== */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-    /* Panel chrome (Sticky Notes "list pane" — dark mode) */
+    /* Panel chrome (dark list pane) */
     --lm-bg:        #1f1f1f;
     --lm-bg-soft:   #262626;
     --lm-border:    #2c2c2c;
     --lm-text:      #ececec;
     --lm-text-soft: #b5b5b5;
     --lm-text-mute: #7a7a7a;
-
-    /* Brand accent (kept as a thin highlight only) */
     --lm-accent:    #ff9f1a;
 
-    /* Sticky-note palette — bright cards, dark text */
-    --note-yellow: #FFE066;
-    --note-blue:   #A8D8F0;
-    --note-pink:   #F7B7B1;
-    --note-green:  #B7E2A8;
-    --note-purple: #D2BFF0;
-    --note-gray:   #DDDDDD;
-    --note-charcoal:#3A3A3A;
+    /* AE Label colors (defaults) — used both as note bg and label-color dot */
+    --c-red:        #E92B2B;
+    --c-yellow:     #FFE066;
+    --c-aqua:       #87E8F0;
+    --c-pink:       #F4B7CF;
+    --c-lavender:   #B7AEE2;
+    --c-peach:      #F0B889;
+    --c-seafoam:    #A8E0BD;
+    --c-blue:       #5471DB;
+    --c-green:      #4FA351;
+    --c-purple:     #8C4FAF;
+    --c-orange:     #DC8F2A;
+    --c-brown:      #8C5C36;
+    --c-fuchsia:    #DC4FAA;
+    --c-cyan:       #4FB6DC;
+    --c-sandstone:  #C2A878;
+    --c-darkgreen:  #2F6E37;
+    --c-gray:       #DDDDDD;
+    --c-charcoal:   #3A3A3A;
 
-    --note-yellow-deep: #F2C744;
-    --note-blue-deep:   #6FB7DC;
-    --note-pink-deep:   #E48A82;
-    --note-green-deep:  #7FC56D;
-    --note-purple-deep: #A88DD8;
-    --note-gray-deep:   #B0B0B0;
+    /* Darker top stripes — same hue, lower lightness */
+    --c-red-d:       #B61F1F;
+    --c-yellow-d:    #E6C73D;
+    --c-aqua-d:      #57BFC9;
+    --c-pink-d:      #D08AA8;
+    --c-lavender-d:  #897CCB;
+    --c-peach-d:     #C28856;
+    --c-seafoam-d:   #6FBF8E;
+    --c-blue-d:      #3D54B0;
+    --c-green-d:     #357135;
+    --c-purple-d:    #6E3D8C;
+    --c-orange-d:    #B36F1F;
+    --c-brown-d:     #5C3A20;
+    --c-fuchsia-d:   #B33A89;
+    --c-cyan-d:      #2F8DAB;
+    --c-sandstone-d: #94804B;
+    --c-darkgreen-d: #1C4A23;
+    --c-gray-d:      #B0B0B0;
+    --c-charcoal-d:  #5A5A5A;
 }
 
 html, body {
@@ -46,11 +68,7 @@ html, body {
     user-select: none;
     -webkit-user-select: none;
 }
-body {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-}
+body { display: flex; flex-direction: column; height: 100vh; }
 
 /* ============================ TOP BAR ================================== */
 .lm-top {
@@ -58,7 +76,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 38px;
+    height: 36px;
     padding: 0 12px;
     border-bottom: 1px solid var(--lm-border);
 }
@@ -69,8 +87,7 @@ body {
     color: var(--lm-text);
 }
 .lm-top-btn {
-    width: 26px;
-    height: 26px;
+    width: 26px; height: 26px;
     background: transparent;
     border: 1px solid transparent;
     color: var(--lm-text-soft);
@@ -87,60 +104,115 @@ body {
     border-color: var(--lm-border);
 }
 
-/* ============================ CONTEXT LINE ============================= */
-.lm-context {
+/* ============================ "ADDING TO" BAR =========================== */
+/*  Distinct from saved-note cards. Reads as an *action target*. */
+.lm-target {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px 8px;
-    font-size: 11px;
-    color: var(--lm-text-mute);
+    padding: 8px 12px;
+    background: rgba(255, 159, 26, 0.06);
     border-bottom: 1px solid var(--lm-border);
+    font-size: 11px;
     white-space: nowrap;
     overflow: hidden;
 }
-.lm-status-dot {
-    width: 7px;
-    height: 7px;
+.lm-target-pin {
+    width: 8px; height: 8px;
     border-radius: 50%;
     background: var(--lm-text-mute);
     flex-shrink: 0;
+    box-shadow: 0 0 0 0 rgba(255, 159, 26, 0);
+    transition: background 0.2s, box-shadow 0.4s;
 }
-.lm-status-dot.is-on { background: #4ade80; }
-
-.lm-context-comp {
-    color: var(--lm-text-soft);
+.lm-target-pin.is-on {
+    background: var(--lm-accent);
+    box-shadow: 0 0 0 3px rgba(255, 159, 26, 0.18);
+}
+.lm-target-label {
+    color: var(--lm-accent);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-size: 9.5px;
+}
+.lm-target-comp {
+    color: var(--lm-text);
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 45%;
+    max-width: 40%;
 }
-.lm-context-sep { color: var(--lm-text-mute); }
-.lm-context-layer {
-    color: var(--lm-text-mute);
+.lm-target-sep { color: var(--lm-text-mute); }
+.lm-target-layer {
+    color: var(--lm-text-soft);
     overflow: hidden;
     text-overflow: ellipsis;
     flex: 1;
 }
 
-/* ============================ COMPOSER (top sticky) ===================== */
+/* ============================ COMPOSER ================================= */
 .lm-composer {
     flex: 0 0 auto;
     margin: 10px 12px 6px;
-    background: var(--note-yellow);
-    color: #1a1a1a;
+    background: var(--note-bg, var(--c-yellow));
+    color: var(--note-text, #1a1a1a);
     border-radius: 4px;
-    padding: 10px 10px 8px;
+    padding: 8px 10px 10px;
     box-shadow: 0 1px 0 rgba(0,0,0,0.4);
-    border-top: 3px solid var(--note-yellow-deep);
+    border-top: 3px solid var(--note-stripe, var(--c-yellow-d));
+    transition: background 0.2s, border-top-color 0.2s, color 0.2s;
 }
+.lm-composer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+.lm-composer-title {
+    color: rgba(0,0,0,0.55);
+}
+.lm-composer.text-light .lm-composer-title { color: rgba(255,255,255,0.7); }
+
+.lm-tool-btn {
+    background: rgba(0,0,0,0.08);
+    border: 1px solid rgba(0,0,0,0.12);
+    color: rgba(0,0,0,0.75);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.lm-tool-btn:hover { background: rgba(0,0,0,0.16); }
+.lm-tool-btn[aria-pressed="true"] {
+    background: #1a1a1a;
+    color: #fff;
+    border-color: #1a1a1a;
+}
+.lm-composer.text-light .lm-tool-btn {
+    background: rgba(255,255,255,0.12);
+    border-color: rgba(255,255,255,0.18);
+    color: rgba(255,255,255,0.9);
+}
+.lm-composer.text-light .lm-tool-btn[aria-pressed="true"] {
+    background: #fff; color: #1a1a1a; border-color: #fff;
+}
+
 .lm-composer-text {
     width: 100%;
     background: transparent;
     border: none;
     outline: none;
-    color: #1a1a1a;
+    color: inherit;
     font-family: inherit;
     font-size: 12.5px;
     line-height: 1.5;
@@ -148,23 +220,85 @@ body {
     min-height: 50px;
     max-height: 140px;
 }
-.lm-composer-text::placeholder {
-    color: rgba(26,26,26,0.45);
+.lm-composer-text::placeholder { color: rgba(0,0,0,0.4); }
+.lm-composer.text-light .lm-composer-text::placeholder { color: rgba(255,255,255,0.5); }
+
+/* Color swatches */
+.lm-swatch-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(0,0,0,0.08);
 }
+.lm-composer.text-light .lm-swatch-row {
+    border-top-color: rgba(255,255,255,0.12);
+}
+.lm-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.25);
+    cursor: pointer;
+    padding: 0;
+    font-size: 9px;
+    font-weight: 700;
+    color: rgba(0,0,0,0.6);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s, box-shadow 0.15s;
+}
+.lm-swatch:hover { transform: scale(1.15); }
+.lm-swatch.is-selected {
+    box-shadow: 0 0 0 2px #1a1a1a, 0 0 0 3px rgba(255,255,255,0.4);
+}
+.lm-composer.text-light .lm-swatch.is-selected {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,0.4);
+}
+.lm-swatch.is-auto {
+    background: transparent;
+    border: 1px dashed rgba(0,0,0,0.45);
+    color: rgba(0,0,0,0.7);
+}
+.lm-composer.text-light .lm-swatch.is-auto {
+    border-color: rgba(255,255,255,0.5);
+    color: rgba(255,255,255,0.85);
+}
+
+/* Color swatch backgrounds (used both in composer & note picker) */
+.lm-swatch.color-red       { background: var(--c-red); }
+.lm-swatch.color-yellow    { background: var(--c-yellow); }
+.lm-swatch.color-aqua      { background: var(--c-aqua); }
+.lm-swatch.color-pink      { background: var(--c-pink); }
+.lm-swatch.color-lavender  { background: var(--c-lavender); }
+.lm-swatch.color-peach     { background: var(--c-peach); }
+.lm-swatch.color-seafoam   { background: var(--c-seafoam); }
+.lm-swatch.color-blue      { background: var(--c-blue); }
+.lm-swatch.color-green     { background: var(--c-green); }
+.lm-swatch.color-purple    { background: var(--c-purple); }
+.lm-swatch.color-orange    { background: var(--c-orange); }
+.lm-swatch.color-brown     { background: var(--c-brown); }
+.lm-swatch.color-fuchsia   { background: var(--c-fuchsia); }
+.lm-swatch.color-cyan      { background: var(--c-cyan); }
+.lm-swatch.color-sandstone { background: var(--c-sandstone); }
+.lm-swatch.color-darkgreen { background: var(--c-darkgreen); }
+.lm-swatch.color-gray      { background: var(--c-gray); }
+.lm-swatch.color-charcoal  { background: var(--c-charcoal); }
+
 .lm-composer-row {
     display: flex;
     align-items: center;
     gap: 6px;
     margin-top: 6px;
-    border-top: 1px solid rgba(0,0,0,0.08);
-    padding-top: 6px;
 }
 .lm-tag-input {
     flex: 1;
     min-width: 0;
     background: rgba(0,0,0,0.06);
     border: 1px solid rgba(0,0,0,0.12);
-    color: #1a1a1a;
+    color: inherit;
     border-radius: 3px;
     padding: 5px 8px;
     font-family: inherit;
@@ -172,14 +306,20 @@ body {
     outline: none;
     transition: background 0.15s, border-color 0.15s;
 }
-.lm-tag-input::placeholder { color: rgba(26,26,26,0.4); }
-.lm-tag-input:focus {
-    background: rgba(255,255,255,0.5);
-    border-color: rgba(0,0,0,0.3);
+.lm-tag-input::placeholder { color: rgba(0,0,0,0.4); }
+.lm-composer.text-light .lm-tag-input {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.16);
 }
+.lm-composer.text-light .lm-tag-input::placeholder { color: rgba(255,255,255,0.5); }
+.lm-tag-input:focus { background: rgba(255,255,255,0.5); border-color: rgba(0,0,0,0.3); }
+.lm-composer.text-light .lm-tag-input:focus {
+    background: rgba(0,0,0,0.4); border-color: rgba(255,255,255,0.4);
+}
+
 .lm-save-btn {
     background: #1a1a1a;
-    color: var(--note-yellow);
+    color: #fff;
     border: none;
     border-radius: 3px;
     padding: 6px 12px;
@@ -189,15 +329,14 @@ body {
     cursor: pointer;
     transition: background 0.15s, transform 0.05s;
 }
+.lm-composer.text-light .lm-save-btn { background: #fff; color: #1a1a1a; }
 .lm-save-btn:hover { background: #2a2a2a; }
+.lm-composer.text-light .lm-save-btn:hover { background: #eee; }
 .lm-save-btn:active { transform: translateY(1px); }
 .lm-save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ============================ SEARCH =================================== */
-.lm-search-wrap {
-    flex: 0 0 auto;
-    padding: 4px 12px 8px;
-}
+.lm-search-wrap { flex: 0 0 auto; padding: 4px 12px 8px; }
 .lm-search {
     width: 100%;
     background: var(--lm-bg-soft);
@@ -211,10 +350,7 @@ body {
     transition: border-color 0.15s, background 0.15s;
 }
 .lm-search::placeholder { color: var(--lm-text-mute); }
-.lm-search:focus {
-    border-color: #555;
-    background: #2c2c2c;
-}
+.lm-search:focus { border-color: #555; background: #2c2c2c; }
 
 /* ============================ NOTES LIST =============================== */
 .lm-list-wrap {
@@ -229,64 +365,114 @@ body {
     padding: 0 12px 8px;
 }
 .lm-list::-webkit-scrollbar { width: 6px; }
-.lm-list::-webkit-scrollbar-thumb {
-    background: #3a3a3a;
-    border-radius: 3px;
-}
+.lm-list::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 3px; }
 .lm-list::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }
 
 /* ====== Sticky note card ====== */
 .lm-note {
     position: relative;
-    background: var(--note-yellow);
+    background: var(--c-yellow);
     color: #1a1a1a;
     border-radius: 4px;
     padding: 10px 10px 6px;
     margin-bottom: 8px;
     box-shadow: 0 1px 0 rgba(0,0,0,0.4);
-    border-top: 3px solid var(--note-yellow-deep);
+    border-top: 3px solid var(--c-yellow-d);
     cursor: pointer;
     transition: transform 0.08s, box-shadow 0.15s;
 }
-.lm-note:hover {
-    box-shadow: 0 3px 8px rgba(0,0,0,0.45);
-}
+.lm-note:hover { box-shadow: 0 3px 8px rgba(0,0,0,0.45); }
 .lm-note:active { transform: translateY(1px); }
-
 .lm-note.is-resolved { opacity: 0.55; }
 .lm-note.is-resolved .lm-note-text {
     text-decoration: line-through;
     color: rgba(26,26,26,0.6);
 }
-
-/* Color variants — bg + top stripe (deep) */
-.lm-note.color-yellow { background: var(--note-yellow); border-top-color: var(--note-yellow-deep); }
-.lm-note.color-blue   { background: var(--note-blue);   border-top-color: var(--note-blue-deep); }
-.lm-note.color-pink   { background: var(--note-pink);   border-top-color: var(--note-pink-deep); }
-.lm-note.color-green  { background: var(--note-green);  border-top-color: var(--note-green-deep); }
-.lm-note.color-purple { background: var(--note-purple); border-top-color: var(--note-purple-deep); }
-.lm-note.color-gray   { background: var(--note-gray);   border-top-color: var(--note-gray-deep); }
-.lm-note.color-charcoal {
-    background: var(--note-charcoal);
-    border-top-color: #5a5a5a;
-    color: #ececec;
+/* Notes belonging to the current AE selection get a left accent stripe */
+.lm-note.is-current::before {
+    content: "";
+    position: absolute;
+    left: -3px; top: 6px; bottom: 6px;
+    width: 3px;
+    background: var(--lm-accent);
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(255, 159, 26, 0.5);
 }
-.lm-note.color-charcoal .lm-note-text { color: #ececec; }
-.lm-note.color-charcoal .lm-note-meta { color: rgba(255,255,255,0.55); }
-.lm-note.color-charcoal .lm-note-tag  { background: rgba(255,255,255,0.12); color: #ececec; }
-.lm-note.color-charcoal .lm-note-comp { color: rgba(255,255,255,0.7); }
-.lm-note.color-charcoal .lm-icon-btn  { color: rgba(255,255,255,0.7); }
+
+/* ----- Color variants (note cards) ----- */
+.lm-note.color-red       { background: var(--c-red);       border-top-color: var(--c-red-d); }
+.lm-note.color-yellow    { background: var(--c-yellow);    border-top-color: var(--c-yellow-d); }
+.lm-note.color-aqua      { background: var(--c-aqua);      border-top-color: var(--c-aqua-d); }
+.lm-note.color-pink      { background: var(--c-pink);      border-top-color: var(--c-pink-d); }
+.lm-note.color-lavender  { background: var(--c-lavender);  border-top-color: var(--c-lavender-d); }
+.lm-note.color-peach     { background: var(--c-peach);     border-top-color: var(--c-peach-d); }
+.lm-note.color-seafoam   { background: var(--c-seafoam);   border-top-color: var(--c-seafoam-d); }
+.lm-note.color-blue      { background: var(--c-blue);      border-top-color: var(--c-blue-d); }
+.lm-note.color-green     { background: var(--c-green);     border-top-color: var(--c-green-d); }
+.lm-note.color-purple    { background: var(--c-purple);    border-top-color: var(--c-purple-d); }
+.lm-note.color-orange    { background: var(--c-orange);    border-top-color: var(--c-orange-d); }
+.lm-note.color-brown     { background: var(--c-brown);     border-top-color: var(--c-brown-d); }
+.lm-note.color-fuchsia   { background: var(--c-fuchsia);   border-top-color: var(--c-fuchsia-d); }
+.lm-note.color-cyan      { background: var(--c-cyan);      border-top-color: var(--c-cyan-d); }
+.lm-note.color-sandstone { background: var(--c-sandstone); border-top-color: var(--c-sandstone-d); }
+.lm-note.color-darkgreen { background: var(--c-darkgreen); border-top-color: var(--c-darkgreen-d); }
+.lm-note.color-gray      { background: var(--c-gray);      border-top-color: var(--c-gray-d); }
+.lm-note.color-charcoal  { background: var(--c-charcoal);  border-top-color: var(--c-charcoal-d); }
+
+/* Notes whose color needs white text */
+.lm-note.text-light                       { color: #fff; }
+.lm-note.text-light .lm-note-text         { color: #fff; }
+.lm-note.text-light .lm-note-meta         { color: rgba(255,255,255,0.65); }
+.lm-note.text-light .lm-note-comp         { color: rgba(255,255,255,0.85); }
+.lm-note.text-light .lm-note-tag          { background: rgba(255,255,255,0.15); color: #fff; }
+.lm-note.text-light .lm-icon-btn          { color: rgba(255,255,255,0.7); }
+.lm-note.text-light .lm-icon-btn:hover    { color: #fff; background: rgba(255,255,255,0.12); }
+.lm-note.text-light .lm-checkitem input   { accent-color: #fff; }
+.lm-note.text-light .lm-checkitem.done span { color: rgba(255,255,255,0.45); }
 
 .lm-note-text {
     font-size: 12.5px;
     line-height: 1.45;
-    color: #1a1a1a;
+    color: inherit;
     word-break: break-word;
     white-space: pre-wrap;
     display: -webkit-box;
     -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
     overflow: hidden;
+}
+
+/* Checklist items */
+.lm-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: inherit;
+}
+.lm-checkitem {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    font-size: 12px;
+    line-height: 1.45;
+    cursor: default;
+}
+.lm-checkitem input[type="checkbox"] {
+    flex-shrink: 0;
+    margin-top: 2px;
+    cursor: pointer;
+    accent-color: #1a1a1a;
+}
+.lm-checkitem span {
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+.lm-checkitem.done span {
+    text-decoration: line-through;
+    color: rgba(26,26,26,0.5);
 }
 
 .lm-note-meta {
@@ -298,6 +484,7 @@ body {
     color: rgba(26,26,26,0.6);
     flex-wrap: wrap;
 }
+/* Link-arrow before comp name = "this note is attached to" */
 .lm-note-comp {
     font-weight: 600;
     color: rgba(26,26,26,0.8);
@@ -306,6 +493,7 @@ body {
     white-space: nowrap;
     max-width: 130px;
 }
+.lm-note-comp::before { content: "↳ "; opacity: 0.75; }
 .lm-note-layer {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -341,6 +529,7 @@ body {
     pointer-events: none;
 }
 .lm-note:hover .lm-note-hint { opacity: 1; }
+.lm-note.text-light .lm-note-hint { color: rgba(255,255,255,0.7); }
 
 .lm-icon-btn {
     background: transparent;
@@ -363,17 +552,25 @@ body {
     color: #1a1a1a;
 }
 
+/* Per-note color picker (inline strip, hidden by default) */
+.lm-note-picker {
+    display: none;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(0,0,0,0.1);
+}
+.lm-note.text-light .lm-note-picker { border-top-color: rgba(255,255,255,0.18); }
+.lm-note.is-picking .lm-note-picker { display: flex; }
+
 /* ====== Empty state ====== */
 .lm-empty {
     padding: 28px 12px;
     text-align: center;
     color: var(--lm-text-mute);
 }
-.lm-empty p {
-    color: var(--lm-text-soft);
-    font-size: 12px;
-    margin-bottom: 4px;
-}
+.lm-empty p { color: var(--lm-text-soft); font-size: 12px; margin-bottom: 4px; }
 .lm-empty span { font-size: 10.5px; }
 
 /* ============================ FOOTER =================================== */
@@ -409,9 +606,6 @@ body {
     max-width: 80%;
     text-align: center;
 }
-.lm-toast.is-show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-}
+.lm-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .lm-toast.is-error { border-color: #f06b6b; }
 .lm-toast.is-ok    { border-color: #4ade80; }
