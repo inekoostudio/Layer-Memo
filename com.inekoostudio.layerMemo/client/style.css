@@ -122,7 +122,6 @@ body::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }
     border-bottom: 1px solid var(--lm-border);
     font-size: 11px;
     white-space: nowrap;
-    overflow: hidden;
     /* Stays pinned at the top of the panel while scrolling */
     position: sticky;
     top: 0;
@@ -614,3 +613,81 @@ body::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }
 .lm-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .lm-toast.is-error { border-color: #f06b6b; }
 .lm-toast.is-ok    { border-color: #4ade80; }
+
+/* ============================ ORPHAN BADGE ============================= */
+.lm-orphan-badge {
+    background: rgba(240, 107, 107, 0.2);
+    color: #8a1a1a;
+    border: 1px solid rgba(240, 107, 107, 0.5);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+.lm-note.text-light .lm-orphan-badge {
+    background: rgba(240, 107, 107, 0.3);
+    color: #ffdada;
+    border-color: rgba(255, 180, 180, 0.5);
+}
+.lm-note.is-orphan {
+    outline: 1px dashed rgba(240, 107, 107, 0.55);
+    outline-offset: -3px;
+}
+.lm-note.is-orphan:hover .lm-note-hint { opacity: 0; }
+.lm-note.is-orphan { cursor: default; }
+
+/* ============================ SETTINGS POPOVER ========================= */
+.lm-settings-menu {
+    position: absolute;
+    top: calc(100% + 2px);
+    right: 8px;
+    min-width: 240px;
+    background: #262626;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+    padding: 10px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.55);
+    z-index: 50;
+    display: none;
+}
+.lm-settings-menu.is-open { display: block; }
+
+.lm-setting-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+    padding: 4px 2px;
+    user-select: none;
+}
+.lm-setting-row input[type="checkbox"] {
+    margin-top: 2px;
+    accent-color: var(--lm-accent);
+    cursor: pointer;
+}
+.lm-setting-title {
+    display: block;
+    font-size: 11.5px;
+    color: var(--lm-text);
+    font-weight: 600;
+}
+.lm-setting-help {
+    display: block;
+    font-size: 10.5px;
+    color: var(--lm-text-mute);
+    margin-top: 2px;
+    font-weight: 400;
+    line-height: 1.35;
+}
+.lm-setting-info {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #333;
+    font-size: 10px;
+    color: var(--lm-text-mute);
+    line-height: 1.45;
+}
+.lm-setting-info strong { color: var(--lm-text-soft); font-weight: 600; }
+.lm-setting-info em { color: #e88c8c; font-style: normal; }

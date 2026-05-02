@@ -21,6 +21,26 @@
             data-testid="lm-refresh-ctx"
             title="Re-read active comp & selected layer"
             aria-label="Refresh context">⟳</button>
+        <button
+            id="lm-settings-btn"
+            class="lm-target-btn"
+            data-testid="lm-settings-btn"
+            title="Settings"
+            aria-label="Settings">⚙</button>
+
+        <!-- Settings popover -->
+        <div id="lm-settings-menu" class="lm-settings-menu" data-testid="lm-settings-menu">
+            <label class="lm-setting-row">
+                <input type="checkbox" id="lm-setting-markers" data-testid="lm-setting-markers" checked>
+                <span>
+                    <span class="lm-setting-title">Timeline marker</span>
+                    <span class="lm-setting-help">Add a yellow chevron on layers that have notes.</span>
+                </span>
+            </label>
+            <div class="lm-setting-info">
+                Notes track the layer by <strong>ID</strong> (AE&nbsp;22+) with name fallback, so renames & reorders don't break them. Missing layers are flagged as <em>orphan</em>.
+            </div>
+        </div>
     </div>
 
     <!-- ============================================================
