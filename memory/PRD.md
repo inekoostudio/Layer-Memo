@@ -15,8 +15,14 @@ extension (not a web app), AE 2020–2025, AEFT host range `[16.0,99.9]`.
 - Manifest: `CSXS/manifest.xml` — Version 7.0, AEFT `[16.0,99.9]`, panel 320×560,
   `--enable-nodejs`, `--mixed-context`, menu name `LayerMemo`.
 - `.debug` for Chromium remote-debug on port 8088 (PlayerDebugMode = 1).
-- Persistence: `app.settings.saveSetting("LayerMemo", "notes_<i>", chunk)` with chunk size
-  7500 chars and a `notes_count` key. Legacy single `notes` key auto-migrates on load.
+- Persistence (per-project, v2): notes live INSIDE the .aep file in a hidden
+  `FolderItem` named `__LayerMemo_Storage__` in `app.project.rootFolder`. The
+  folder's `comment` holds `LM_INDEX:<N>`; chunks are stored on the comments
+  of nested `__LM_Chunk_<i>` FolderItems (each ≤ 7500 chars). Notes therefore
+  travel with the .aep and switch automatically when the user opens another
+  project. `app.settings` is now used ONLY for UI prefs (markers_enabled).
+  Legacy notes left over in `app.settings` from v1 can be opt-in imported via
+  the ⚙ menu (`LM_hasLegacyNotes` / `LM_importLegacyNotes` / `LM_clearLegacyNotes`).
 
 ## File tree
 ```
@@ -41,22 +47,31 @@ com.inekoostudio.layerMemo/
 
 ## What's been implemented (Apr 29, 2026)
 - Full `manifest.xml` with required CEFCommandLine flags and panel geometry.
-- Dark, premium 320-wide UI: header w/ status dot, active-context block, textarea, tag
-  dropdown, accent Save button, search, scrollable notes list w/ comp/layer/tag badges,
-  hover "→ Navigate" hint, resolve/delete icon buttons, footer stats bar (total/open/#todo/
-  resolved), toast notifications.
-- `main.js` wires CSInterface.evalScript to all JSX functions, escapes payloads via
-  `JSON.stringify`, refreshes context on window focus, supports Ctrl/Cmd+Enter quick save,
-  client-side filter across text/comp/layer/tag.
-- `layerMemo.jsx` saves notes inside the `.aep` via `app.settings`, splits storage into
-  `notes_0..N` chunks of 7500 chars with a `notes_count` index, includes Crockford JSON
-  polyfill for ES3 ExtendScript, navigates via `comp.openInViewer()` and selects layer by
-  name (with deselect-others first), and reads active comp + first selected layer for
-  context.
+- Dark, premium 320-wide UI: project pill at the top showing the active .aep
+  filename (with "· unsaved" hint when the project hasn't been saved yet),
+  header w/ status dot, active-context block, textarea, tag dropdown, accent
+  Save button, search, scrollable notes list w/ comp/layer/tag badges,
+  hover "→ Navigate" hint, resolve/delete icon buttons, footer stats bar
+  (total/open/#todo/resolved), toast notifications.
+- `main.js` wires CSInterface.evalScript to all JSX functions, escapes
+  payloads via `JSON.stringify`, refreshes context on window focus, supports
+  Ctrl/Cmd+Enter quick save, client-side filter across text/comp/layer/tag,
+  detects project-switches between focus events (via `projectPath`/`projectName`
+  in the context payload) and reloads notes for the now-active .aep with a
+  "Switched to <project>" toast.
+- `layerMemo.jsx` saves notes inside the `.aep` itself via a hidden
+  `__LayerMemo_Storage__` FolderItem (chunked into `__LM_Chunk_<i>`
+  subfolder comments of ≤ 7500 chars), so notes are scoped to and travel
+  with the project file. Includes Crockford JSON polyfill for ES3
+  ExtendScript, navigates via `comp.openInViewer()` and selects layer by
+  name / id (with deselect-others first), reads active comp + first selected
+  layer + project identity for context, and exposes opt-in legacy-import
+  helpers (`LM_hasLegacyNotes`, `LM_importLegacyNotes`, `LM_clearLegacyNotes`)
+  for users coming from the v1 `app.settings`-based store.
 - `data-testid` attributes added on every interactive / status element.
-- Validated: manifest XML parses, `.debug` XML parses, `main.js` and `CSInterface.js` pass
-  `node --check`, JSX body (with `#target` line stripped) passes `node --check`, CSS braces
-  balanced, HTML parses cleanly.
+- Validated: manifest XML parses, `.debug` XML parses, `main.js` and
+  `CSInterface.js` pass `node --check`, JSX body (with `#target` line
+  stripped) passes `node --check`, CSS braces balanced, HTML parses cleanly.
 
 ## Install (dev mode)
 1. Enable PlayerDebugMode:

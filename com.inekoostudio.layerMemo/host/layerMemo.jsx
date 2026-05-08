@@ -3,16 +3,28 @@
    Inekoo Studio
    --------------------------------------------------------------------------
    ExtendScript host for the LayerMemo CEP panel.
-   Persists notes inside the .aep project file via app.settings.
 
-   Storage strategy:
-     app.settings section: "LayerMemo"
-       "notes_count" : number of chunk keys
-       "notes_0"     : first JSON chunk
-       "notes_1"     : second JSON chunk
-       ...
-     A single chunk is capped at LM_CHUNK_SIZE characters to stay well below
-     any per-key limits in app.settings.
+   Persistence (v2 — per-project, lives INSIDE the .aep):
+     Notes are stored in a hidden FolderItem inside app.project.rootFolder
+     so they travel with the .aep file and switch automatically when the
+     user opens a different project.
+
+         project root
+         └── __LayerMemo_Storage__   FolderItem
+             comment = "LM_INDEX:<N>"
+             ├── __LM_Chunk_0        FolderItem   comment = JSON chunk 0
+             ├── __LM_Chunk_1        FolderItem   comment = JSON chunk 1
+             ...
+
+     Each chunk is capped at LM_CHUNK_SIZE chars to stay well below any
+     per-comment limits AE might impose. Notes are persisted only when the
+     user saves the .aep (AE marks the project dirty automatically).
+
+   `app.settings` (per-user / per-AE-install) is NO LONGER used for notes —
+   that was the old behaviour and caused notes from one project to bleed
+   into every other project. It is still used for purely-UI preferences
+   such as `markers_enabled`. Legacy notes left over in app.settings can
+   be imported on demand via LM_importLegacyNotes() / LM_clearLegacyNotes().
    ========================================================================== */
 
 #target aftereffects
@@ -151,10 +163,15 @@ if (typeof JSON === "undefined") {
 // --------------------------------------------------------------------------
 // Constants
 // --------------------------------------------------------------------------
-var LM_SECTION    = "LayerMemo";
-var LM_KEY_COUNT  = "notes_count";
-var LM_KEY_PREFIX = "notes_";
-var LM_CHUNK_SIZE = 7500; // safe under ~8000-char per-key advisory
+var LM_SECTION    = "LayerMemo";       // app.settings section (UI prefs only)
+var LM_KEY_COUNT  = "notes_count";     // legacy app.settings key (read-only / migration)
+var LM_KEY_PREFIX = "notes_";          // legacy app.settings key prefix
+var LM_CHUNK_SIZE = 7500;              // safe under per-comment advisory limits
+
+// Project-scoped storage (lives inside the .aep file)
+var LM_STORAGE_FOLDER_NAME = "__LayerMemo_Storage__";
+var LM_CHUNK_FOLDER_PREFIX = "__LM_Chunk_";
+var LM_STORAGE_INDEX_TAG   = "LM_INDEX:";  // marker prefix in the storage folder's comment
 
 // Unique marker comment used to tag layers that carry LayerMemo notes.
 // Obscure enough to avoid user-marker collisions but readable in the timeline.
@@ -218,7 +235,7 @@ function _lm_findLayerInComp(comp, layerId, layerName) {
 }
 
 // --------------------------------------------------------------------------
-// Internal helpers — settings
+// Internal helpers — settings (UI prefs only, e.g. markers_enabled)
 // --------------------------------------------------------------------------
 function _lm_haveSetting(section, key) {
     try {
@@ -230,54 +247,112 @@ function _lm_haveSetting(section, key) {
     return false;
 }
 
-function _lm_loadRawNotesString() {
-    if (!_lm_haveSetting(LM_SECTION, LM_KEY_COUNT)) {
-        // Backward-compat: try a single legacy "notes" key
-        if (_lm_haveSetting(LM_SECTION, "notes")) {
-            return app.settings.getSetting(LM_SECTION, "notes") || "";
-        }
-        return "";
-    }
-    var countStr = app.settings.getSetting(LM_SECTION, LM_KEY_COUNT);
-    var count = parseInt(countStr, 10);
-    if (isNaN(count) || count < 1) return "";
+// --------------------------------------------------------------------------
+// Internal helpers — project-scoped storage
+//
+// Notes live inside the .aep itself so they travel with the project file
+// and switch automatically when the user opens another project.
+// --------------------------------------------------------------------------
+function _lm_findStorageFolder() {
+    if (!app.project) return null;
+    var root;
+    try { root = app.project.rootFolder; } catch (e0) { return null; }
+    if (!root) return null;
 
-    var combined = "";
-    for (var i = 0; i < count; i++) {
-        var k = LM_KEY_PREFIX + i;
-        if (_lm_haveSetting(LM_SECTION, k)) {
-            combined += app.settings.getSetting(LM_SECTION, k) || "";
+    var byName = null, byTag = null;
+    for (var i = 1; i <= root.numItems; i++) {
+        var it;
+        try { it = root.item(i); } catch (e1) { continue; }
+        if (!(it instanceof FolderItem)) continue;
+        if (!byName && it.name === LM_STORAGE_FOLDER_NAME) byName = it;
+        if (!byTag) {
+            try {
+                if (it.comment && it.comment.indexOf(LM_STORAGE_INDEX_TAG) === 0) byTag = it;
+            } catch (e2) {}
         }
+    }
+    return byName || byTag;
+}
+
+function _lm_getOrCreateStorageFolder() {
+    if (!app.project) return null;
+    var f = _lm_findStorageFolder();
+    if (f) return f;
+    try {
+        f = app.project.items.addFolder(LM_STORAGE_FOLDER_NAME);
+    } catch (e) {
+        return null;
+    }
+    try { f.comment = LM_STORAGE_INDEX_TAG + "0"; } catch (e2) {}
+    try { f.label = 0; } catch (e3) {} // no label color → low visibility
+    return f;
+}
+
+function _lm_clearChunkFolders(storage) {
+    if (!storage) return;
+    // Reverse iterate so indices remain valid as we delete
+    for (var i = storage.numItems; i >= 1; i--) {
+        var it;
+        try { it = storage.item(i); } catch (e) { continue; }
+        if (it instanceof FolderItem &&
+            it.name && it.name.indexOf(LM_CHUNK_FOLDER_PREFIX) === 0) {
+            try { it.remove(); } catch (e2) {}
+        }
+    }
+}
+
+function _lm_loadRawNotesString() {
+    var storage = _lm_findStorageFolder();
+    if (!storage) return "";
+
+    var idxStr = "";
+    try { idxStr = storage.comment || ""; } catch (e0) {}
+    var m = /^LM_INDEX:(\d+)/.exec(idxStr);
+    if (!m) return "";
+    var count = parseInt(m[1], 10) || 0;
+    if (count <= 0) return "";
+
+    // Map chunk-index → folder so order is independent of bin order
+    var byIndex = {};
+    for (var i = 1; i <= storage.numItems; i++) {
+        var it;
+        try { it = storage.item(i); } catch (e1) { continue; }
+        if (it instanceof FolderItem &&
+            it.name && it.name.indexOf(LM_CHUNK_FOLDER_PREFIX) === 0) {
+            var n = parseInt(it.name.substring(LM_CHUNK_FOLDER_PREFIX.length), 10);
+            if (!isNaN(n)) byIndex[n] = it;
+        }
+    }
+    var combined = "";
+    for (var k = 0; k < count; k++) {
+        var sub = byIndex[k];
+        if (!sub) continue;
+        try { combined += (sub.comment || ""); } catch (e2) {}
     }
     return combined;
 }
 
 function _lm_saveRawNotesString(jsonString) {
-    // Wipe any previous chunks (best-effort)
-    if (_lm_haveSetting(LM_SECTION, LM_KEY_COUNT)) {
-        var prevCount = parseInt(
-            app.settings.getSetting(LM_SECTION, LM_KEY_COUNT) || "0", 10
-        );
-        if (!isNaN(prevCount)) {
-            for (var i = 0; i < prevCount; i++) {
-                var k = LM_KEY_PREFIX + i;
-                try { app.settings.saveSetting(LM_SECTION, k, ""); } catch (e) {}
-            }
-        }
-    }
-    // Legacy single-key cleanup
-    if (_lm_haveSetting(LM_SECTION, "notes")) {
-        try { app.settings.saveSetting(LM_SECTION, "notes", ""); } catch (e) {}
-    }
+    var storage = _lm_getOrCreateStorageFolder();
+    if (!storage) return false;
+
+    _lm_clearChunkFolders(storage);
 
     if (!jsonString) jsonString = "[]";
     var total = jsonString.length;
     var chunks = Math.max(1, Math.ceil(total / LM_CHUNK_SIZE));
+
     for (var c = 0; c < chunks; c++) {
         var slice = jsonString.substr(c * LM_CHUNK_SIZE, LM_CHUNK_SIZE);
-        app.settings.saveSetting(LM_SECTION, LM_KEY_PREFIX + c, slice);
+        var sub;
+        try {
+            sub = app.project.items.addFolder(LM_CHUNK_FOLDER_PREFIX + c);
+        } catch (e) { continue; }
+        try { sub.parentFolder = storage; } catch (e2) {}
+        try { sub.label = 0;             } catch (e3) {}
+        try { sub.comment = slice;       } catch (e4) {}
     }
-    app.settings.saveSetting(LM_SECTION, LM_KEY_COUNT, String(chunks));
+    try { storage.comment = LM_STORAGE_INDEX_TAG + chunks; } catch (e5) {}
     return true;
 }
 
@@ -296,7 +371,34 @@ function _lm_getNotesArray() {
 function _lm_setNotesArray(arr) {
     if (!arr || arr.length === undefined) arr = [];
     var json = JSON.stringify(arr);
-    _lm_saveRawNotesString(json);
+    var ok = _lm_saveRawNotesString(json);
+    if (!ok) throw new Error("LayerMemo: could not write to project storage");
+}
+
+// --------------------------------------------------------------------------
+// Legacy migration — notes that lived in app.settings before v2 of the
+// per-project storage. We never auto-import (those notes might belong to
+// a different .aep). The panel offers an explicit "Import legacy global
+// notes…" button when LM_hasLegacyNotes() reports any.
+// --------------------------------------------------------------------------
+function _lm_loadLegacyRawString() {
+    if (_lm_haveSetting(LM_SECTION, LM_KEY_COUNT)) {
+        var countStr = app.settings.getSetting(LM_SECTION, LM_KEY_COUNT);
+        var count = parseInt(countStr, 10);
+        if (isNaN(count) || count < 1) return "";
+        var combined = "";
+        for (var i = 0; i < count; i++) {
+            var k = LM_KEY_PREFIX + i;
+            if (_lm_haveSetting(LM_SECTION, k)) {
+                combined += app.settings.getSetting(LM_SECTION, k) || "";
+            }
+        }
+        return combined;
+    }
+    if (_lm_haveSetting(LM_SECTION, "notes")) {
+        return app.settings.getSetting(LM_SECTION, "notes") || "";
+    }
+    return "";
 }
 
 // --------------------------------------------------------------------------
@@ -424,18 +526,36 @@ function LM_navigateTo(compName, layerName, compId, layerId) {
 
 /**
  * LM_getContext()
- *   Returns a JSON string describing the active comp + first selected layer,
- *   with stable IDs if the running AE version supports them (22.0+).
- *     { compName, layerName, labelIndex, compId, layerId }
+ *   Returns a JSON string describing the active project + active comp +
+ *   first selected layer, with stable IDs if AE supports them (22.0+).
+ *     {
+ *       projectName, projectPath,        // .aep identity (path is null when unsaved)
+ *       compName, layerName, labelIndex, // active comp + first selected layer
+ *       compId, layerId
+ *     }
  */
 function LM_getContext() {
     try {
         var result = {
+            projectName: null, projectPath: null,
             compName: null, layerName: null,
             labelIndex: 0,
             compId: 0, layerId: 0
         };
         if (!app.project) return JSON.stringify(result);
+
+        // Project identity — used by the panel to show which .aep notes belong to
+        // and to detect project switches between focus events.
+        try {
+            if (app.project.file) {
+                result.projectPath = app.project.file.fsName || null;
+                result.projectName = app.project.file.displayName ||
+                                     app.project.file.name || null;
+            } else {
+                result.projectName = "Untitled Project";
+                result.projectPath = null;
+            }
+        } catch (eProj) {}
 
         var item = app.project.activeItem;
         if (item && item instanceof CompItem) {
@@ -452,6 +572,7 @@ function LM_getContext() {
         return JSON.stringify(result);
     } catch (e) {
         return JSON.stringify({
+            projectName: null, projectPath: null,
             compName: null, layerName: null,
             labelIndex: 0, compId: 0, layerId: 0,
             error: String(e)
@@ -663,6 +784,97 @@ function LM_setMarkersEnabled(val) {
 }
 
 // --------------------------------------------------------------------------
+// Legacy notes — migration helpers (opt-in, no auto-import)
+// --------------------------------------------------------------------------
+
+/**
+ * LM_hasLegacyNotes()
+ *   Reports whether the old global app.settings store has any notes left
+ *   over from before per-project storage. Returns JSON {has, count}.
+ */
+function LM_hasLegacyNotes() {
+    try {
+        var raw = _lm_loadLegacyRawString();
+        if (!raw) return JSON.stringify({ has: false, count: 0 });
+        var arr;
+        try { arr = JSON.parse(raw); } catch (e) { arr = []; }
+        if (!arr || typeof arr.length !== "number") arr = [];
+        return JSON.stringify({ has: arr.length > 0, count: arr.length });
+    } catch (e) {
+        return JSON.stringify({ has: false, count: 0, error: String(e) });
+    }
+}
+
+/**
+ * LM_importLegacyNotes(merge)
+ *   Imports legacy global notes into the current project's storage.
+ *     merge truthy → append to existing project notes (de-duped by id).
+ *     merge falsy  → replace project notes (rare; not exposed in UI).
+ *   Returns JSON {imported, total}.
+ */
+function LM_importLegacyNotes(merge) {
+    try {
+        var raw = _lm_loadLegacyRawString();
+        if (!raw) return JSON.stringify({ imported: 0, total: 0 });
+        var legacy;
+        try { legacy = JSON.parse(raw); } catch (e) { legacy = []; }
+        if (!legacy || typeof legacy.length !== "number") legacy = [];
+
+        var doMerge = (merge === true || merge === "true" || merge === 1 || merge === "1");
+        var current = doMerge ? _lm_getNotesArray() : [];
+
+        var seen = {};
+        for (var i = 0; i < current.length; i++) {
+            if (current[i] && current[i].id) seen[current[i].id] = 1;
+        }
+        var imported = 0;
+        for (var j = 0; j < legacy.length; j++) {
+            var n = legacy[j];
+            if (!n) continue;
+            // Avoid id collisions when merging
+            if (!n.id || seen[n.id]) {
+                n.id = "lm_legacy_" + (new Date()).getTime() + "_" + j;
+            }
+            seen[n.id] = 1;
+            current.push(n);
+            imported++;
+        }
+        _lm_setNotesArray(current);
+        return JSON.stringify({ imported: imported, total: current.length });
+    } catch (e) {
+        return JSON.stringify({ imported: 0, total: 0, error: String(e) });
+    }
+}
+
+/**
+ * LM_clearLegacyNotes()
+ *   Wipes the legacy app.settings keys after a successful import so the
+ *   "Import legacy global notes…" button no longer appears.
+ */
+function LM_clearLegacyNotes() {
+    try {
+        if (_lm_haveSetting(LM_SECTION, LM_KEY_COUNT)) {
+            var prevCount = parseInt(
+                app.settings.getSetting(LM_SECTION, LM_KEY_COUNT) || "0", 10
+            );
+            if (!isNaN(prevCount)) {
+                for (var i = 0; i < prevCount; i++) {
+                    var k = LM_KEY_PREFIX + i;
+                    try { app.settings.saveSetting(LM_SECTION, k, ""); } catch (e) {}
+                }
+            }
+            try { app.settings.saveSetting(LM_SECTION, LM_KEY_COUNT, "0"); } catch (e2) {}
+        }
+        if (_lm_haveSetting(LM_SECTION, "notes")) {
+            try { app.settings.saveSetting(LM_SECTION, "notes", ""); } catch (e3) {}
+        }
+        return "ok";
+    } catch (e) {
+        return "error: " + (e && e.message ? e.message : String(e));
+    }
+}
+
+// --------------------------------------------------------------------------
 // Optional: surface functions on a namespace for cleanliness
 // --------------------------------------------------------------------------
 var LayerMemo = {
@@ -677,7 +889,10 @@ var LayerMemo = {
     markLayer:           LM_markLayer,
     unmarkLayer:         LM_unmarkLayer,
     getSettings:         LM_getSettings,
-    setMarkersEnabled:   LM_setMarkersEnabled
+    setMarkersEnabled:   LM_setMarkersEnabled,
+    hasLegacyNotes:      LM_hasLegacyNotes,
+    importLegacyNotes:   LM_importLegacyNotes,
+    clearLegacyNotes:    LM_clearLegacyNotes
 };
 
 // Return something so the host include doesn't print "undefined".

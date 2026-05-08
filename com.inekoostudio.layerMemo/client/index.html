@@ -7,6 +7,24 @@
 </head>
 <body>
     <!-- ============================================================
+         PROJECT PILL — shows which .aep is active so notes are
+         unambiguously scoped to the current project file.
+    ============================================================ -->
+    <div class="lm-project" data-testid="lm-project">
+        <span class="lm-project-icon" aria-hidden="true">▣</span>
+        <span class="lm-project-label">Project</span>
+        <span class="lm-project-name"
+              id="lm-project-name"
+              data-testid="lm-project-name"
+              title="">Untitled Project</span>
+        <span class="lm-project-hint"
+              id="lm-project-hint"
+              data-testid="lm-project-hint"
+              title="Save the .aep to keep these notes with the project."
+              hidden>· unsaved</span>
+    </div>
+
+    <!-- ============================================================
          "ADDING TO" BAR — sticky, holds the lone refresh button.
     ============================================================ -->
     <div class="lm-target" data-testid="lm-context">
@@ -40,6 +58,14 @@
             <div class="lm-setting-info">
                 Notes track the layer by <strong>ID</strong> (AE&nbsp;22+) with name fallback, so renames & reorders don't break them. Missing layers are flagged as <em>orphan</em>.
             </div>
+            <div class="lm-setting-info">
+                Notes are stored <strong>inside the .aep</strong> file, so each project has its own set and switching projects switches notes automatically.
+            </div>
+            <button id="lm-legacy-import-btn"
+                    class="lm-setting-action"
+                    data-testid="lm-legacy-import-btn"
+                    type="button"
+                    hidden>Import legacy global notes…</button>
         </div>
     </div>
 

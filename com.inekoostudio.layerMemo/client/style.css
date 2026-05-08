@@ -111,6 +111,47 @@ body::-webkit-scrollbar-thumb {
 }
 body::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }
 
+/* ============================ PROJECT PILL ============================== */
+.lm-project {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: #161616;
+    border-bottom: 1px solid var(--lm-border);
+    font-size: 10.5px;
+    color: var(--lm-text-soft);
+    user-select: none;
+}
+.lm-project-icon {
+    color: var(--lm-accent);
+    font-size: 11px;
+    flex-shrink: 0;
+}
+.lm-project-label {
+    color: var(--lm-text-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-size: 9.5px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+.lm-project-name {
+    color: var(--lm-text);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1;
+}
+.lm-project-hint {
+    color: #e1a054;
+    font-style: italic;
+    flex-shrink: 0;
+}
+
 /* ============================ "ADDING TO" BAR =========================== */
 .lm-target {
     flex: 0 0 auto;
@@ -691,3 +732,27 @@ body::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }
 }
 .lm-setting-info strong { color: var(--lm-text-soft); font-weight: 600; }
 .lm-setting-info em { color: #e88c8c; font-style: normal; }
+
+.lm-setting-action {
+    margin-top: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    background: #2f2f2f;
+    border: 1px solid #3f3f3f;
+    border-radius: 4px;
+    color: var(--lm-text);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+.lm-setting-action:hover:not([disabled]) {
+    background: #3a3a3a;
+    border-color: var(--lm-accent);
+    color: var(--lm-accent);
+}
+.lm-setting-action[disabled] {
+    opacity: 0.55;
+    cursor: not-allowed;
+}

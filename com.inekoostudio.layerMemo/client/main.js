@@ -23,9 +23,14 @@
         notes: [],
         filter: "",
         context: {
+            projectName: null, projectPath: null,
             compName: null, layerName: null, labelIndex: 0,
             compId: 0, layerId: 0
         },
+        // Last project path we loaded notes for. Used to detect project
+        // switches between window-focus events so the panel reloads the
+        // correct project's notes automatically.
+        loadedProjectKey: null,
         composerColorOverride: null,
         composerChecklist: false,
         settings: { markersEnabled: true }
@@ -83,6 +88,8 @@
     var els = {};
     function cacheEls() {
         els.statusDot     = document.getElementById("lm-status-dot");
+        els.projectName   = document.getElementById("lm-project-name");
+        els.projectHint   = document.getElementById("lm-project-hint");
         els.ctxComp       = document.getElementById("lm-ctx-comp");
         els.ctxLayer      = document.getElementById("lm-ctx-layer");
         els.composer      = document.getElementById("lm-composer");
@@ -94,6 +101,7 @@
         els.settingsBtn   = document.getElementById("lm-settings-btn");
         els.settingsMenu  = document.getElementById("lm-settings-menu");
         els.settingsMarkers = document.getElementById("lm-setting-markers");
+        els.legacyImport  = document.getElementById("lm-legacy-import-btn");
         els.checklistBtn  = document.getElementById("lm-checklist-toggle");
         els.search        = document.getElementById("lm-search");
         els.list          = document.getElementById("lm-notes-list");
@@ -165,10 +173,22 @@
     // ----------------------------------------------------------------------
     // Public-ish API
     // ----------------------------------------------------------------------
+    // Build a stable per-project key. Prefer the .aep file path; fall back
+    // to the project's display name (used while the project is unsaved).
+    function projectKeyFor(ctx) {
+        if (!ctx) return "";
+        if (ctx.projectPath) return "path:" + ctx.projectPath;
+        if (ctx.projectName) return "name:" + ctx.projectName;
+        return "unknown";
+    }
+
     function LM_getContext(cb) {
         evalJSX("LM_getContext()", function (raw) {
             var ctx = tryParseJSON(raw, {});
+            var prevKey = LM_state.loadedProjectKey;
             LM_state.context = {
+                projectName: ctx.projectName || null,
+                projectPath: ctx.projectPath || null,
                 compName:   ctx.compName  || null,
                 layerName:  ctx.layerName || null,
                 labelIndex: typeof ctx.labelIndex === "number" ? ctx.labelIndex : 0,
@@ -178,6 +198,22 @@
             renderContext();
             renderComposer();
             renderNotes();   // is-current highlight may change
+
+            // Detect project switch — reload notes for the now-active .aep
+            // and notify the user. This is the core of the per-project fix.
+            var nowKey = projectKeyFor(LM_state.context);
+            if (prevKey !== null && prevKey !== nowKey) {
+                LM_state.loadedProjectKey = nowKey;
+                LM_loadNotes();
+                refreshLegacyImportVisibility();
+                toast(
+                    "Switched to " + (LM_state.context.projectName || "project"),
+                    "ok"
+                );
+            } else if (prevKey === null) {
+                LM_state.loadedProjectKey = nowKey;
+            }
+
             if (typeof cb === "function") cb(LM_state.context);
         });
     }
@@ -412,6 +448,18 @@
     // ----------------------------------------------------------------------
     function renderContext() {
         var ctx = LM_state.context;
+
+        // Project identity (which .aep are these notes attached to?)
+        if (els.projectName) {
+            var pn = ctx.projectName || "Untitled Project";
+            els.projectName.textContent = pn;
+            els.projectName.title = ctx.projectPath || pn;
+        }
+        if (els.projectHint) {
+            // No saved file path → project hasn't been saved to disk yet
+            els.projectHint.hidden = !!ctx.projectPath;
+        }
+
         if (ctx.compName) {
             els.ctxComp.textContent = ctx.compName;
             els.ctxComp.title = ctx.compName;
@@ -604,6 +652,51 @@
     }
 
     // ----------------------------------------------------------------------
+    // Legacy global notes — opt-in import (no auto-migration to avoid
+    // attributing global notes to the wrong .aep).
+    // ----------------------------------------------------------------------
+    function refreshLegacyImportVisibility() {
+        if (!els.legacyImport) return;
+        evalJSX("LM_hasLegacyNotes()", function (raw) {
+            var info = tryParseJSON(raw, { has: false, count: 0 });
+            if (info && info.has && info.count > 0) {
+                els.legacyImport.hidden = false;
+                els.legacyImport.textContent =
+                    "Import legacy global notes (" + info.count + ")…";
+            } else {
+                els.legacyImport.hidden = true;
+            }
+        });
+    }
+
+    function importLegacyNotes() {
+        if (!els.legacyImport) return;
+        els.legacyImport.disabled = true;
+        evalJSX("LM_importLegacyNotes(true)", function (raw) {
+            var res = tryParseJSON(raw, { imported: 0 });
+            var n = (res && res.imported) || 0;
+            if (n > 0) {
+                // Wipe legacy store so the button hides and notes can't be
+                // re-imported into a different project later by mistake.
+                evalJSX("LM_clearLegacyNotes()", function () {
+                    refreshLegacyImportVisibility();
+                });
+                toast(
+                    "Imported " + n + " legacy note" + (n === 1 ? "" : "s") +
+                    " into this project",
+                    "ok"
+                );
+                LM_loadNotes();
+            } else {
+                toast("No legacy notes to import", "error");
+                refreshLegacyImportVisibility();
+            }
+            els.legacyImport.disabled = false;
+            els.settingsMenu.classList.remove("is-open");
+        });
+    }
+
+    // ----------------------------------------------------------------------
     // Event wiring
     // ----------------------------------------------------------------------
     function findNote(id) {
@@ -653,6 +746,12 @@
         els.settingsMarkers.addEventListener("change", function (e) {
             setMarkersEnabled(e.target.checked);
         });
+        if (els.legacyImport) {
+            els.legacyImport.addEventListener("click", function (e) {
+                e.stopPropagation();
+                importLegacyNotes();
+            });
+        }
 
         // Notes list delegated clicks
         els.list.addEventListener("click", function (e) {
@@ -728,7 +827,10 @@
             );
         } catch (e) {}
         LM_getSettings();
-        LM_getContext(function () { LM_loadNotes(); });
+        LM_getContext(function () {
+            LM_loadNotes();
+            refreshLegacyImportVisibility();
+        });
     }
 
     if (document.readyState === "loading") {
@@ -748,6 +850,8 @@
         getContext:  LM_getContext,
         getSettings: LM_getSettings,
         setMarkersEnabled: setMarkersEnabled,
+        importLegacyNotes: importLegacyNotes,
+        refreshLegacyImportVisibility: refreshLegacyImportVisibility,
         state:       LM_state
     };
 })();
